@@ -8,10 +8,30 @@ _Have you ever felt that there is never enough time?_
 
 ## What it does
 
+- Type what you are working on, then press **Start** or Enter.
 - **Start** counts your working time.
 - **Pause** / **Resume** leaves breaks out.
-- **Stop** saves the session to `time-record.txt` in your home folder.
+- **Stop** saves the session and its description to `time-record.txt` in your
+  home folder.
+- Earlier descriptions are suggested as you type.
 - Closing the window also saves an open session.
+
+## Task suggestions
+
+![Suggestions under the task field](docs/suggestions.png)
+
+| Key | What it does |
+|---|---|
+| Down, Up | Choose a suggestion. Down in an empty field lists recent tasks |
+| Enter, Tab or a click | Take the suggestion |
+| Escape | Close the list |
+| Enter with no suggestion chosen | Start timing |
+
+The description saved is the one in the field when you press **Stop**, so you
+can still correct it while timing.
+
+The last 200 descriptions are kept in `time-tasks.txt` in your home folder, one
+per line, newest first. Delete a line to stop it being suggested.
 
 ## Install and run
 
@@ -55,6 +75,9 @@ python3 -m venv .venv
 
 The last line starts the app; run it again whenever you want the timer.
 
+Already installed? Update from inside the cloned folder with `git pull`, then run
+the `pip install .` line again.
+
 To try it without installing anything, run `python -m control_your_time`
 (`python3` on macOS and Linux) inside the cloned folder.
 
@@ -63,9 +86,9 @@ To try it without installing anything, run `python -m control_your_time`
 ```
 TIME SCHEDULE
 
-Date: YYYY-MM-DD at HH:MM:SS +ZZZZ Spent: HH:MM:SS
+Date: YYYY-MM-DD at HH:MM:SS +ZZZZ Spent: HH:MM:SS | Task
 --------------------------------------------------
-Date: 2026-12-29 at 23:44:06 +0200 Spent: 01:24:37
+Date: 2026-12-29 at 23:44:06 +0200 Spent: 01:24:37 | Write the project report
 ```
 
 The date is when you pressed Stop, with your offset from UTC. Whether time spent

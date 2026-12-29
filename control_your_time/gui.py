@@ -5,7 +5,9 @@ from pathlib import Path
 from tkinter import messagebox
 
 from .clock import IDLE, PAUSED, RUNNING, Clock, format_elapsed
+from .memory import TaskMemory
 from .records import DEFAULT_PATH, append_record
+from .suggestions import SuggestingEntry
 
 RESOURCES = Path(__file__).parent / "res"
 MENU_COLOUR = "#123456"
@@ -15,10 +17,11 @@ REFRESH_MS = 200
 
 
 class TimeWindow:
-    def __init__(self, root, clock=None, record_path=DEFAULT_PATH):
+    def __init__(self, root, clock=None, record_path=DEFAULT_PATH, memory=None):
         self.root = root
         self.clock = clock or Clock()
         self.record_path = record_path
+        self.memory = memory or TaskMemory()
 
         root.title("Control Your Time")
         root.geometry("600x400")
@@ -39,10 +42,25 @@ class TimeWindow:
 
         status = tk.Frame(root, bg=STATUS_COLOUR)
         status.place(x=200, y=0, width=400, height=400)
+        tk.Label(
+            status,
+            text="What are you working on?",
+            bg=STATUS_COLOUR,
+            fg=STATUS_TEXT_COLOUR,
+            font=("Ubuntu", 12),
+        ).pack(pady=(50, 6))
+        self.task_entry = SuggestingEntry(
+            status,
+            suggest=self.suggest,
+            on_submit=self.submit_task,
+            width=34,
+            font=("Ubuntu", 12),
+        )
+        self.task_entry.pack(ipady=3)
         self.time_label = tk.Label(
             status, bg=STATUS_COLOUR, fg="white", font=("Ubuntu", 40, "bold")
         )
-        self.time_label.pack(pady=(120, 10))
+        self.time_label.pack(pady=(45, 10))
         self.status_label = tk.Label(
             status,
             bg=STATUS_COLOUR,
@@ -52,7 +70,8 @@ class TimeWindow:
         )
         self.status_label.pack()
 
-        self.show("Press START to begin.")
+        self.task_entry.focus_set()
+        self.show("Press START or Enter to begin.")
         self._tick()
 
     def _button(self, parent, text, command):
@@ -60,7 +79,19 @@ class TimeWindow:
         button.pack(pady=4)
         return button
 
+    def suggest(self, typed):
+        try:
+            return self.memory.suggest(typed)
+        except OSError:
+            return []  # no suggestions is better than a broken field
+
+    def submit_task(self):
+        """Enter in the task field starts a session if none is open."""
+        if self.clock.state == IDLE:
+            self.start()
+
     def start(self):
+        self.task_entry.close()
         self.clock.start()
         self.show("Running ...")
 
@@ -73,14 +104,22 @@ class TimeWindow:
         if self.clock.state == IDLE:
             return True
         elapsed = self.clock.elapsed()
+        task = self.task_entry.text.get()
         try:
-            append_record(elapsed, self.record_path)
+            append_record(elapsed, self.record_path, task=task)
         except OSError as error:
             # The clock is left alone, so STOP can be tried again.
             self.show(f"Could not save: {error}")
             return False
         self.clock.reset()
-        self.show(f"Saved {format_elapsed(elapsed)} to {self.record_path}")
+        message = f"Saved {format_elapsed(elapsed)} to {self.record_path}"
+        try:
+            self.memory.add(task)
+        except OSError as error:
+            message += f"\nThe task was not remembered: {error}"
+        self.task_entry.text.set("")
+        self.task_entry.close()
+        self.show(message)
         return True
 
     def close(self):
