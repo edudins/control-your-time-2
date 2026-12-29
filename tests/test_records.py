@@ -23,6 +23,10 @@ class RecordsTest(unittest.TestCase):
         append_record(65, self.path, WHEN)
         self.assertEqual(self.read(), HEADER + LINE + LINE)
 
+    def test_task_is_written_on_the_same_line(self):
+        append_record(65, self.path, WHEN, " Fix\nthe   bug ")
+        self.assertEqual(self.read(), HEADER + LINE[:-1] + " | Fix the bug\n")
+
     def test_line_without_newline_is_not_glued_to(self):
         self.path.write_bytes(b"old line")
         append_record(65, self.path, WHEN)
